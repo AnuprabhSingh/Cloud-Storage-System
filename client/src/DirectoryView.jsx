@@ -7,7 +7,7 @@ import DirectoryList from "./components/DirectoryList";
 import "./DirectoryView.css";
 
 function DirectoryView() {
-  const BASE_URL = "http://192.168.29.242:80";
+  const BASE_URL = "http://localhost:80";
   const { dirId } = useParams();
   const navigate = useNavigate();
 
@@ -209,7 +209,7 @@ function DirectoryView() {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${BASE_URL}/file/${dirId || ""}`, true);
     xhr.withCredentials = true;
-    xhr.setRequestHeader("filename", currentItem.name);
+    xhr.setRequestHeader("filename", encodeURIComponent(currentItem.name));
 
     xhr.upload.addEventListener("progress", (evt) => {
       if (evt.lengthComputable) {
