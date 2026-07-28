@@ -209,7 +209,7 @@ function DirectoryView() {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${BASE_URL}/file/${dirId || ""}`, true);
     xhr.withCredentials = true;
-    xhr.setRequestHeader("filename", currentItem.name);
+    xhr.setRequestHeader("filename", encodeURIComponent(currentItem.name));
 
     xhr.upload.addEventListener("progress", (evt) => {
       if (evt.lengthComputable) {

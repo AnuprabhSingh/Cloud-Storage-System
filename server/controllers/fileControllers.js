@@ -48,7 +48,7 @@ export const getFile = async (req,res)=>{
 
 export const uploadFile = async (req, res) => {  
    const parentDirId = req.params.parentDirId || req.user.rootDirId;
-   const filename = req.headers.filename || 'untitled';
+   const filename = decodeURIComponent(req.headers.filename || 'untitled');
 //    const db = req.db;
 
   //  const parentDirData = directoriesData.find(dir => dir.id === parentDirId);
