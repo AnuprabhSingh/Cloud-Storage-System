@@ -105,7 +105,7 @@ export const loginUser = async (req, res) => {
 
   const cookiePayload = JSON.stringify({
     id: user._id.toString(),
-    expiry: Math.round(Date.now()/1000 + 60).toString()
+    expiry: Math.round(Date.now()/1000 + 60 * 60 * 24 * 7).toString()
   })
   // console.log(cookiePayload);
 
