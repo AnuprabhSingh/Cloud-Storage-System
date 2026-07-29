@@ -4,6 +4,7 @@ import cors from 'cors';
 import fileRoute from './routes/fileRoute.js';
 import directoryRoute from './routes/directoryRoute.js';
 import userRoutes from './routes/userRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import CheckAuth from './middlewares/authMiddleware.js';
 // import { connectDB } from './config/db.js';
 import { connectDB } from './config/db.js';
@@ -37,6 +38,7 @@ app.use((err,req,res,next)=>{
 app.use("/directory",CheckAuth ,directoryRoute)
 app.use("/user",userRoutes)
 app.use("/file",CheckAuth,fileRoute)
+app.use("/auth",authRoutes)
 
 
 
