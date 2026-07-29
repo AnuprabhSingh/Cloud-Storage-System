@@ -102,6 +102,12 @@ export const loginUser = async (req, res) => {
     return res.status(401).json({ message: "Invalid credentials" });
   }
 
+  const existingSessions = await Session.find({userId: user._id})
+  // console.log(existingSessions.length);
+  if(existingSessions.length >= 2){
+    await existingSessions[0].deleteOne()
+  }
+
   const session = await Session.create({userId: user._id})
 
   // const cookiePayload = JSON.stringify({
@@ -133,6 +139,13 @@ export const getCurrentUser = (req, res) => {
 export const logoutUser = async(req, res) => {
   const {sid} = req.signedCookies
   await Session.findByIdAndDelete(sid)
+  res.clearCookie("sid");
+  res.status(201).end();
+};
+export const logoutAllUser = async(req, res) => {
+  const {sid} = req.signedCookies
+  const session = await Session.findById(sid)
+  await Session.deleteMany({userId:session.userId})
   res.clearCookie("sid");
   res.status(201).end();
 };
