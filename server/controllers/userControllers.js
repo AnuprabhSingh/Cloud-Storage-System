@@ -4,7 +4,6 @@ import User from "../models/UserModel.js";
 import mongoose, { Schema } from "mongoose";
 import crypto, { pbkdf2, pbkdf2Sync, sign } from "crypto"
 import { buffer } from "stream/consumers";
-import bcrypt from "bcrypt"
 import Session from "../models/SessionModel.js";
 
 // export const secretKey = "anuprabh"
@@ -17,7 +16,6 @@ export const registerUser = async (req, res, next) => {
   // const salt = crypto.randomBytes(16)
   // const hashedPassword = pbkdf2Sync(password,salt,100000,32,"sha256")
   // const salt = await bcrypt.genSalt(12)
-  const hashedPassword = await bcrypt.hash(password,12)
 
   const existingUser = await User.findOne({ email }).lean();
   // if (existingUser) {
@@ -47,7 +45,7 @@ export const registerUser = async (req, res, next) => {
         _id: userId,
         name,
         email,
-        password : hashedPassword,
+        password,
         rootDirId: rootDirId,
       },
       { session }
@@ -65,7 +63,7 @@ export const registerUser = async (req, res, next) => {
     });
   } catch (err) {
     if (session.inTransaction()) {
-     console.dir(err.errorResponse.errInfo.details, { depth: null });
+    //  console.dir(err.errorResponse.errInfo.details, { depth: null });
       await session.abortTransaction();
     }
     if (err.code === 121) {
@@ -98,10 +96,16 @@ export const loginUser = async (req, res) => {
   // console.log(enteredPasswordhash);
   // console.log(savedHashedPassword);
 
-  const isPasswordValid = await bcrypt.compare(password,user.password)
+  const isPasswordValid = await user.comparePassword(password)
 
   if(!isPasswordValid){
     return res.status(401).json({ message: "Invalid credentials" });
+  }
+
+  const existingSessions = await Session.find({userId: user._id})
+  // console.log(existingSessions.length);
+  if(existingSessions.length >= 2){
+    await existingSessions[0].deleteOne()
   }
 
   const session = await Session.create({userId: user._id})
@@ -132,7 +136,16 @@ export const getCurrentUser = (req, res) => {
   });
 };
 
-export const logoutUser = (req, res) => {
+export const logoutUser = async(req, res) => {
+  const {sid} = req.signedCookies
+  await Session.findByIdAndDelete(sid)
+  res.clearCookie("sid");
+  res.status(201).end();
+};
+export const logoutAllUser = async(req, res) => {
+  const {sid} = req.signedCookies
+  const session = await Session.findById(sid)
+  await Session.deleteMany({userId:session.userId})
   res.clearCookie("sid");
   res.status(201).end();
 };
