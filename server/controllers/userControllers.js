@@ -5,6 +5,7 @@ import mongoose, { Schema } from "mongoose";
 import crypto, { pbkdf2, pbkdf2Sync, sign } from "crypto"
 import { buffer } from "stream/consumers";
 import Session from "../models/SessionModel.js";
+import OTP from "../models/otpModel.js";
 
 // export const secretKey = "anuprabh"
 
@@ -18,9 +19,15 @@ export const registerUser = async (req, res, next) => {
   // const salt = await bcrypt.genSalt(12)
 
   const existingUser = await User.findOne({ email }).lean();
-  // if (existingUser) {
-  //   return res.status(409).json({ message: "User already exists" });
-  // }
+  if (existingUser) {
+    return res.status(409).json({ message: "User already exists" });
+  }
+
+  // the email must have been confirmed through /auth/send-otp + /auth/verify-otp
+  const verifiedOtp = await OTP.findOne({ email, verified: true }).lean();
+  if (!verifiedOtp) {
+    return res.status(403).json({ message: "Email not verified. Please verify the OTP first" });
+  }
 
   const session = await mongoose.startSession();
 
@@ -50,6 +57,10 @@ export const registerUser = async (req, res, next) => {
       },
       { session }
     );
+
+    // consume the OTP so the same verification can't be replayed
+    await OTP.deleteOne({ email }, { session });
+
     await session.commitTransaction();
 
     return res.status(201).json({
@@ -70,7 +81,7 @@ export const registerUser = async (req, res, next) => {
       return res.status(400).json({ error: "Data validation failed. Please check your input." });
     }
     else if(err.code === 11000){
-      if(err.KeyValue.email){
+      if(err.keyValue.email){
         return res.status(409).json({ message: "User already exists" });
       }
     }
